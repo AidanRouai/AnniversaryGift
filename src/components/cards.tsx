@@ -102,10 +102,10 @@ export function TopMonth({ card, t }: P<"topMonth">) {
           const ratio = Math.max(0.8, Math.min(1.4, p.w / p.h));
           return (
             <Pop key={p.src} t={t} at={1.3 + i * 0.32} from={1.5} rotate={tilt} className="absolute bg-white shadow-[0_1cqw_3cqw_rgba(60,0,30,.28)]"
-              style={{ left: `${left}cqw`, top: `${top}cqh`, width: `${ratio < 1 ? width * 0.84 : width}cqw`, aspectRatio: ratio, padding: "1.6cqw" }}>
+              style={{ left: `${left}cqw`, top: `${top}cqh`, width: u(ratio < 1 ? width * 0.84 : width), aspectRatio: ratio, padding: "1.6cqw" }}>
               <div className="flex h-full flex-col">
                 <div className="min-h-0 flex-1">{img(p)}</div>
-                {p.caption && <div className="font-hand" style={{ fontSize: u(4.4), lineHeight: 1.05, padding: `1.4cqw ${i === 0 && prints.length > 1 ? "30%" : "1cqw"} 0 1cqw` }}>{p.caption}</div>}
+                {p.caption && <div className="font-hand" style={{ fontSize: u(4.4), lineHeight: 1.05, padding: `1.4cqw ${i === 0 && prints.length > 1 ? "30%" : "1cqw"} 0 ${i === 1 && prints.length > 2 ? "28%" : "1cqw"}` }}>{p.caption}</div>}
               </div>
             </Pop>
           );
