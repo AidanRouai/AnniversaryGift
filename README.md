@@ -23,7 +23,7 @@ Edit `wrapped.config.ts`: names, album, personality, message, music, and which c
 This only reads your library. The app running the command needs Full Disk Access: System Settings > Privacy & Security > Full Disk Access, turn on Terminal, then quit and reopen it.
 
 ```bash
-mkdir -p work
+mkdir -p photos work
 ~/.local/bin/osxphotos export ./photos --album "ALBUM NAME" --sidecar json --skip-original-if-edited
 ~/.local/bin/osxphotos query --album "ALBUM NAME" --json > work/library.json
 ```
