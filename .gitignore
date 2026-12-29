@@ -1,0 +1,29 @@
+# --- private: never commit ---
+/photos/
+/photos*/
+/work/
+/public/media/
+/public/music/*
+!/public/music/.gitkeep
+selections*.json
+!selections.example.json
+stats*.json
+!stats.example.json
+/src/generated/
+/wrapped.config.ts
+/fixture/out/
+/screenshots/
+*.photoslibrary
+.osxphotos_export.db*
+# --- build ---
+node_modules/
+.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+.env*
+osxphotos_crash.log

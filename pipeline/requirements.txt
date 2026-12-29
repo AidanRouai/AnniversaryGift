@@ -1,0 +1,6 @@
+pillow
+pillow-heif
+imagehash
+numpy
+pytest
+pytest-xdist

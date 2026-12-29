@@ -1,0 +1,9 @@
+{
+  "total": 79,
+  "undated": 1,
+  "perMonth": [{ "month": "2026-05", "count": 10 }, { "month": "2026-06", "count": 20 }],
+  "topMonth": { "month": "2026-06", "count": 20 },
+  "busiestDay": { "date": "2026-06-14", "count": 3 },
+  "longestStreak": { "days": 7, "start": "2026-06-10", "end": "2026-06-16" },
+  "topPlaces": [{ "name": "Portland", "count": 27 }, { "name": "Cannon Beach", "count": 18 }]
+}
