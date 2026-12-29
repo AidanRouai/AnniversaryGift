@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from make_fixture import exif_for, scene
 from PIL import Image, ImageCms
-from wrapped import analyze, clean, places, process, sampling, stats
+from wrapped import analyze, clean, geo, places, process, sampling, stats
 from wrapped.metadata import (Library, Photo, base_name, clean_gps, discover, parse_datetime,
                               read_photo, read_sidecar)
 
@@ -195,3 +195,30 @@ def test_verifier_catches_metadata(tmp_path):
     f = tmp_path / "x.webp"
     scene(1, (100, 100)).save(f, exif=exif_for(None, (45.5, -122.6)))
     assert "EXIF" in process.metadata_in(f)
+
+
+def test_naming_by_location():
+    class Towns:
+        def look_up(self, lat, lon):
+            return ("GR", "35", "Athens") if lat < 40 else ("US", "WY", "near Moran")
+
+        def region(self, country, state):
+            return "Wyoming"
+    ps = [photo(1, lat=38.0, lon=23.7), photo(2, lat=44.5, lon=-110.5), photo(3, lat=42.0, lon=-106.0), photo(4), photo(5), photo(6, lat=42.0, lon=-106.0)]
+    areas = [{"name": "The park", "box": [44, -111, 45, -110]}, {"name": "Greece", "region": "GR"}, {"name": "By hand", "photos": [ps[4].id]}]
+    geo.name_photos(ps, areas, Towns())
+    assert [p.place for p in ps] == ["Greece", "The park", "Wyoming", None, "By hand", "Wyoming"]
+    rows = geo.count(ps, ps[:5])
+    assert next(r for r in rows if r["place"] == "Wyoming") | {"towns": 0, "years": 0} == {"place": "Wyoming", "taken": 2, "unique": 1, "guessed": 0, "towns": 0, "years": 0}
+    assert sum(r["taken"] for r in rows) == len(ps)
+
+
+def test_missing_gps_is_filled_only_when_neighbours_agree():
+    start = datetime(2026, 1, 1, 12)
+    def at(i, hours, place=None):
+        p = photo(i, place=place)
+        p.taken = start + timedelta(hours=hours)
+        return p
+    ps = [at(1, 0, "A"), at(2, 1), at(3, 2, "A"), at(4, 3), at(5, 4, "B"), at(6, 30)]
+    assert geo.fill_gaps(ps) == 1
+    assert [p.place for p in ps] == ["A", "A", "A", None, "B", None] and ps[1].place_guessed

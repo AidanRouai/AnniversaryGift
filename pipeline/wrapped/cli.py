@@ -9,7 +9,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import analyze, clean, places, process, review, sampling, stats
+from . import analyze, clean, geo, places, process, review, sampling, stats
 from .metadata import Library, discover, read_photo
 
 
@@ -45,6 +45,10 @@ def scan(a) -> int:
             continue
         photos.append(photo)
 
+    everything, located = photos, (a.geo / "cities500.zip").is_file()
+    if located:
+        geo.name_photos(photos, cfg["places"].get("areas", []), geo.Towns(a.geo))
+        geo.fill_gaps(photos)
     kept, removed = clean.dedupe(photos, opt["nearDuplicateDistance"], opt["nearDuplicateMinutes"])
     skipped += [{"file": p.id, "reason": "duplicate", "kept": k.id, "thumb": p.thumb} for p, k in removed]
     for p in kept:
@@ -89,6 +93,12 @@ def scan(a) -> int:
         print(f"  Photos says the album has {library.count} items; {library.missing} are only in iCloud.")
     else:
         print("  No library.json, so there are no Apple place names. Places come from GPS clusters.")
+    if located:
+        rows = geo.count(everything, kept)
+        dump(a.work / "places.json", rows)
+        print(f"\n  {'Place':<30}{'Taken':>7}{'Unique':>8}")
+        for r in rows:
+            print(f"  {r['place'] or 'Unknown (no GPS)':<30}{r['taken']:>7}{r['unique']:>8}")
     if unnamed:
         print(f"  {len(unnamed)} places need a name. They're at the top of the contact sheet.")
     print(f"\nFull report:   {a.work / 'report.json'}\nContact sheet: {(a.work / 'review.html').resolve()}")
@@ -180,6 +190,7 @@ def main(argv=None) -> int:
         s.add_argument("--work", type=Path, default=Path("work"))
         s.add_argument("--selections", type=Path, default=Path("selections.json"))
         s.add_argument("--library", type=Path, default=Path("work/library.json"))
+        s.add_argument("--geo", type=Path, default=Path("work/geo"))
         s.add_argument("--media", type=Path, default=Path("public/media"))
         s.add_argument("--generated", type=Path, default=Path("src/generated"))
         s.add_argument("--source", choices=("photos", "fixture"), default="photos")

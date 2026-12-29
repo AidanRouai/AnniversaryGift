@@ -1,0 +1,9 @@
+{
+  // The name becomes part of the web address, so keep it free of personal names.
+  "name": "our-year",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./out" },
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false
+}

@@ -32,6 +32,10 @@ export interface WrappedConfig {
     webpQuality: number;
   };
   places: {
+    /** Names by location, checked in order; the first match wins. Needs the town list in work/geo (see README).
+     *  box: [south, west, north, east]. region: a GeoNames code such as "GR" or "US.WY". photos: file names.
+     *  Anywhere not listed is named by US state, or by country. */
+    areas?: { name: string; box?: [number, number, number, number]; region?: string; photos?: string[] }[];
     /** Rename any place or unnamed cluster: { "spot-1a2b": "The lake house" } */
     rename: Record<string, string>;
     /** Leave these out of the ranking (names before renaming) */

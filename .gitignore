@@ -27,3 +27,6 @@ __pycache__/
 .DS_Store
 .env*
 osxphotos_crash.log
+# --- deploy ---
+.wrangler/
+.site-url

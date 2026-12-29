@@ -22,6 +22,8 @@ class Photo:
     lon: float | None = None
     people: list[str] = field(default_factory=list)
     place: str | None = None
+    place_guessed: bool = False  # from photos taken around the same time
+    town: str | None = None
     has_sidecar: bool = False
     screenshot_hint: bool = False
     # filled in by analyze.py

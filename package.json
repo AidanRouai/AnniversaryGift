@@ -20,7 +20,8 @@
     "playwright": "^1.66.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
   },
   "scripts": {
     "config": "tsx scripts/emit-config.ts",
@@ -36,6 +37,9 @@
     "postbuild": "npm run -s verify out",
     "preview": "python3 -m http.server 4173 --directory out",
     "shots": "tsx scripts/shots.ts",
+    "deploy:placeholder": "tsx scripts/deploy.ts --placeholder",
+    "deploy:check": "tsx scripts/deploy.ts --check",
+    "deploy": "npm run build && tsx scripts/deploy.ts",
     "test": "sh scripts/test.sh"
   }
 }

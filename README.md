@@ -32,6 +32,14 @@ The second command saves Apple's place names, which the sidecars don't include. 
 
 If photos are reported missing, they are only in iCloud. In Photos, choose Settings > iCloud > Download Originals to this Mac and wait, or add `--download-missing --update` to the export command.
 
+To name places automatically, download this town list once. Matching happens on your Mac, and no coordinates are sent anywhere:
+
+```bash
+mkdir -p work/geo && cd work/geo && for f in cities500.zip admin1CodesASCII.txt countryInfo.txt; do curl -fO https://download.geonames.org/export/dump/$f; done; cd ../..
+```
+
+`places.areas` in the config sets the names; anywhere else is named by US state or by country. `npm run scan` prints how many photos were taken at each place, and `work/places.json` adds the towns. Town data: [GeoNames](https://www.geonames.org/), CC BY 4.0.
+
 ### 3. Choose photos
 
 ```bash
@@ -79,13 +87,15 @@ Netlify's blog says `Basic-Auth` in a `_headers` file works on every plan, but i
 
 ### Cloudflare steps
 
-Lock the address **before** the photos go up:
+The address gets its login **before** the photos go up. `npm run deploy` refuses to upload until it does.
 
-1. Deploy an empty page: `mkdir -p /tmp/empty && echo hi > /tmp/empty/index.html && npx wrangler deploy --assets /tmp/empty --name PICK-A-NAME --compatibility-date 2026-12-01`
-2. In the Cloudflare dashboard, open that Worker's domain settings and turn on Cloudflare Access for its `workers.dev` URL **and** its preview URLs. Allow only your email and hers, using one-time PIN login.
-3. Open the address in a private window. You must see a login page.
-4. Deploy the site: `npx wrangler deploy --assets ./out --name PICK-A-NAME --compatibility-date 2026-12-01`
-5. In a new private window, check that `/media/p001.webp` asks for a login too.
+1. `npx wrangler login`, then approve it in the browser.
+2. `npm run deploy:placeholder` puts an empty page online and saves its address in `.site-url`.
+3. In the Cloudflare dashboard, open Workers & Pages > `our-year` > Access and protect all traffic to this Worker. Then, in Zero Trust > Access > Applications, edit its policy so it allows only specific **emails**: yours and hers. Don't allow an email domain such as gmail.com, because that lets in everyone who uses it. New accounts don't have the emailed code turned on: add One-time PIN in Zero Trust > Integrations > Identity providers, and make sure the application accepts it.
+4. `npm run deploy:check` confirms that visitors who aren't signed in get the login page.
+5. `npm run deploy` builds the site, checks the login, uploads, and checks the page and photos again.
+
+To change something later, run `npm run deploy` again. To take the site down, run `npx wrangler delete`.
 
 Sources: [Access on workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/), [Access free plan](https://blog.cloudflare.com/teams-plans), [Netlify protection](https://docs.netlify.com/visitor-access/site-protection/), [Netlify Basic-Auth](https://docs.netlify.com/manage/security/secure-access-to-sites/basic-authentication-with-custom-http-headers), [Vercel pricing](https://vercel.com/docs/deployment-protection/usage-and-pricing)
 

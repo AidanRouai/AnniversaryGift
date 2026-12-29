@@ -19,7 +19,7 @@ def run(tmp_path_factory):
     config = out / "config.json"
     subprocess.run(["npx", "tsx", "scripts/emit-config.ts", "wrapped.config.example.ts", str(config)], cwd=ROOT, check=True)
     before = {p.name: p.read_bytes() for p in (out / "photos").iterdir()}
-    args = ["--config", config, "--photos", out / "photos", "--work", out / "work", "--library", out / "library.json",
+    args = ["--config", config, "--photos", out / "photos", "--work", out / "work", "--library", out / "library.json", "--geo", out / "geo",
             "--selections", out / "selections.json", "--media", out / "media", "--generated", out / "gen", "--source", "fixture"]
     args = [str(a) for a in args]
     assert main(["scan", *args]) == 0

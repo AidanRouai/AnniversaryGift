@@ -32,7 +32,7 @@ export function Reveal({ t, at, children, className, style }: Props) {
   const p = useAt(t, at, 0.8);
   const y = useTransform(p, (v) => `${(1 - v) * 110}%`);
   return (
-    <div className={className} style={{ ...style, overflow: "hidden" }}>
+    <div className={className} style={{ ...style, overflow: "hidden", paddingBottom: "0.18em", marginBottom: "-0.18em" /* room for g, p and y */ }}>
       <motion.div style={{ y }}>{children}</motion.div>
     </div>
   );
