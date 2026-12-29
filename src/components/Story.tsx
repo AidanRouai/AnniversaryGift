@@ -181,6 +181,7 @@ function Frame({ card, config, paused, still, side, progress, onDone, onReplay }
       {card.type === "total" && <C.Total card={card} {...shared} />}
       {card.type === "topMonth" && <C.TopMonth card={card} {...shared} />}
       {card.type === "places" && <C.Places card={card} {...shared} />}
+      {card.type === "lookBack" && <C.LookBack card={card} {...shared} />}
       {card.type === "streak" && <C.Streak card={card} {...shared} />}
       {card.type === "montage" && <C.Montage card={card} {...shared} />}
       {card.type === "personality" && <C.Personality card={card} {...shared} />}

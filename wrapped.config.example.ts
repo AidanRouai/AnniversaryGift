@@ -21,10 +21,23 @@ const config: WrappedConfig = {
   places: { rename: {}, exclude: [] },
   cards: {
     intro: true, total: true, topMonth: true, places: true, streak: true,
-    montage: true, personality: true, message: true, summary: true,
+    lookBack: true, montage: true, personality: true, message: true, summary: true,
   },
   minimums: { monthsForTopMonth: 2, places: 3, streakDays: 3, monthsForMontage: 3 },
   seconds: { total: 7, topMonth: 8, places: 11, streak: 8, personality: 9, montagePerMonth: 1.5 },
+  lookBack: {
+    title: "Let's look back on the years",
+    before: null,
+    photosPerPlace: 3,
+    secondsPerPhoto: 1.2,
+    leaveOut: [],
+    places: [
+      { name: "Seattle" },
+      { name: "The coast", from: ["Cannon Beach"] },
+      { name: "Bend" },
+      { name: "Hood River" },
+    ],
+  },
   personality: {
     type: "The Snack Diplomat",
     description: "Says “I'm not hungry”, then negotiates for exactly half of yours.",

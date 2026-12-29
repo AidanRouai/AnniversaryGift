@@ -59,6 +59,10 @@ npm run preview       # http://localhost:4173
 
 Changed only text or card settings? Run `npm run build` again. Changed `customCards` photos? Run `npm run media` first.
 
+### The look-back slideshow
+
+`lookBack` in the config shows random photos from past trips, oldest trip first. Each entry in `places` uses a place name or `spot-` code from `places.rename`; `before` limits it to earlier photos. `npm run media` prints the photos it picked. To swap one, add its file name to `leaveOut`; for a new shuffle, change `pipeline.seed` (this also changes the suggested photos). Then run `npm run scan`, `npm run media` and `npm run build`. Set `cards.lookBack` to `false` to turn it off.
+
 ## Hosting with real password protection
 
 A password check written in the page itself doesn't count: the image files would still be public. These options check on the server. Details checked December 2026.

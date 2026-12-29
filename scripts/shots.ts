@@ -30,7 +30,7 @@ async function open(options: BrowserContextOptions) {
 }
 const at = (page: Page) => page.locator(".stage").getAttribute("data-card");
 const label = async (page: Page) => (await page.locator(".stage").getAttribute("aria-label"))!.match(/\d+/g)!.map(Number);
-const wait: Record<string, number> = { intro: 3200, total: 4500, topMonth: 5000, places: 9200, streak: 6500, montage: 3600, personality: 5500, message: 5000, summary: 3500 };
+const wait: Record<string, number> = { intro: 3200, total: 4500, topMonth: 5000, places: 9200, lookBack: 3400, streak: 6500, montage: 3600, personality: 5500, message: 5000, summary: 3500 };
 
 async function shoot(name: string, options: BrowserContextOptions, only?: string[]) {
   const first = await open(options);

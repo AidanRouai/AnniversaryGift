@@ -15,8 +15,15 @@ const full: StoryData = {
 };
 const types = (c = config, d = full) => buildCards(c, d).map((x) => x.type);
 
-test("all nine cards, in order", () => {
+test("all the standard cards, in order", () => {
   assert.deepEqual(types(), ["intro", "total", "topMonth", "places", "streak", "montage", "personality", "message", "summary"]);
+});
+test("the look-back flattens trips into slides, and is skipped without photos", () => {
+  const d: StoryData = { ...full, lookBack: [{ place: "A", photos: [photo(1, "2024-05"), photo(2, "2024-06")] }, { place: "B", photos: [photo(3, null)] }] };
+  const card = buildCards(config, d).find((c) => c.type === "lookBack");
+  assert.deepEqual(card?.type === "lookBack" && card.slides.map((s) => [s.place, s.year]), [["A", "2024"], ["A", "2024"], ["B", ""]]);
+  assert.equal(types(config, d)[4], "lookBack");
+  assert.ok(!types().includes("lookBack"));
 });
 test("thin or missing data skips the card", () => {
   const thin: StoryData = { ...full, photos: [], stats: { total: 0, perMonth: [], topMonth: null, busiestDay: null, longestStreak: { days: 2, start: "2026-01-01", end: "2026-01-02" }, topPlaces: [{ name: "A", count: 1 }] } };

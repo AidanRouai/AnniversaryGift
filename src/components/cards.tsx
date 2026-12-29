@@ -1,7 +1,7 @@
 "use client";
 import { motion, useMotionValueEvent, useTransform } from "motion/react";
 import { Fragment, useState } from "react";
-import { type Card, type PublicConfig, type StoryPhoto, dayName, monthName } from "../lib/story";
+import { type Card, LOOK_BACK_START, type PublicConfig, type Slide, type StoryPhoto, dayName, monthName } from "../lib/story";
 import { type Clock, Pop, Reveal, Rise, fit, u, useAt } from "./motion";
 
 type Of<T extends Card["type"]> = Extract<Card, { type: T }>;
@@ -12,6 +12,7 @@ export const PALETTE: Record<Card["type"], { bg: string; ink: string; /** shown 
   total: { bg: "#ffd93b", ink: "#2a1263", wall: "#ff5a36" },
   topMonth: { bg: "#ffa6d6", ink: "#5a0a2e", wall: "#5a0a2e" },
   places: { bg: "#0b5c4a", ink: "#f4ffe0", wall: "#06352b" },
+  lookBack: { bg: "#ff9a3d", ink: "#431407", wall: "#431407" },
   streak: { bg: "#2b3ff2", ink: "#eef2ff", wall: "#101a6b" },
   montage: { bg: "#14092b", ink: "#ffffff", wall: "#2a1263" },
   personality: { bg: "#c7a6ff", ink: "#2b0b5e", wall: "#2b0b5e" },
@@ -141,6 +142,54 @@ function Band({ t, rank, name, count, at, last }: { t: Clock; rank: number; name
         <span className="block font-medium" style={{ fontSize: u(4), marginTop: "0.6cqh" }}>{count} {count === 1 ? "moment" : "moments"}</span>
       </span>
     </motion.li>
+  );
+}
+
+export function LookBack({ card, t, still }: P<"lookBack">) {
+  const { slides, perSlide } = card;
+  const [now, setNow] = useState(-1);
+  useMotionValueEvent(t, "change", (v) => setNow(Math.min(slides.length - 1, Math.floor((v - LOOK_BACK_START) / perSlide))));
+  const title = <Rise t={t} at={0.1} className="absolute font-extrabold" style={{ left: "6cqw", right: "6cqw", top: "calc(var(--top) + 2cqh)", fontSize: u(11), lineHeight: 0.95, textWrap: "balance" }}>{card.title}</Rise>;
+  if (still) {
+    const firsts = slides.filter((s, i) => slides.findIndex((o) => o.place === s.place) === i).slice(0, 12);
+    return (
+      <>
+        {title}
+        <div className="absolute grid grid-cols-2" style={{ inset: "calc(var(--top) + 16cqh) 5cqw var(--bottom)", gap: "2.5cqw", gridAutoRows: "1fr" }}>
+          {firsts.map((s) => (
+            <div key={s.place} className="flex min-h-0 flex-col bg-[#fff8ec]" style={{ padding: "1.6cqw 1.6cqw 0" }}>
+              <div className="min-h-0 flex-1 overflow-hidden">{img(s.photo)}</div>
+              <div className="font-hand" style={{ fontSize: u(5), lineHeight: 1.3 }}>{s.place} {s.year}</div>
+            </div>
+          ))}
+        </div>
+      </>
+    );
+  }
+  const current = slides[Math.max(0, now)];
+  const first = slides.findIndex((s) => s.place === current.place);
+  return (
+    <>
+      {title}
+      {slides.map((s, i) => Math.abs(i - now) <= 1 && <Mount key={s.photo.src} current={i === now} slide={s} t={t} i={i} at={LOOK_BACK_START + i * perSlide} leave={i < slides.length - 1 ? LOOK_BACK_START + (i + 1) * perSlide : null} />)}
+      <Reveal key={current.place} t={t} at={LOOK_BACK_START + first * perSlide + 0.1} className="absolute inset-x-0 text-center font-poster" style={{ bottom: "var(--bottom)", fontSize: fit([current.place], 90, 22), lineHeight: 1.15 }}>{current.place}</Reveal>
+    </>
+  );
+}
+/** A cardboard projector slide: slides in from the right, then gets pushed out by the next one. */
+function Mount({ slide, current, t, i, at, leave }: { slide: Slide; current: boolean; t: Clock; i: number; at: number; leave: number | null }) {
+  const enter = useAt(t, at, 0.5);
+  const exit = useAt(t, leave ?? 1e6, 0.5);
+  const x = useTransform(() => `${(1 - enter.get() - exit.get()) * 115}cqw`);
+  const { w, h } = slide.photo;
+  const ratio = Math.max(0.75, Math.min(1.34, w / h));
+  return (
+    <div aria-hidden={!current} className="absolute inset-x-0 grid place-items-center" style={{ top: "calc(var(--top) + 15cqh)", bottom: "calc(var(--bottom) + 13cqh)" }}>
+      <motion.div className="bg-[#fff8ec] shadow-[0_1.5cqw_4cqw_rgba(67,20,7,.35)]" style={{ x, rotate: [-2.5, 1.8, -1, 2.8][i % 4], width: u(ratio < 1 ? 76 : 88), padding: `${u(5)} ${u(5)} 0`, borderRadius: "3cqw" }}>
+        <div className="overflow-hidden" style={{ aspectRatio: ratio, borderRadius: "1.6cqw" }}>{img(slide.photo)}</div>
+        <div className="flex items-center justify-between font-hand" style={{ fontSize: u(6.4), height: u(12) }}><span>{slide.place}</span><span>{slide.year}</span></div>
+      </motion.div>
+    </div>
   );
 }
 

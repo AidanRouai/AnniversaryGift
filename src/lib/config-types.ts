@@ -1,7 +1,7 @@
 /** Every tunable value lives in wrapped.config.ts, typed by this file. */
 export type CardId =
   | "intro" | "total" | "topMonth" | "places" | "streak"
-  | "montage" | "personality" | "message" | "summary";
+  | "lookBack" | "montage" | "personality" | "message" | "summary";
 
 export type CustomCard =
   | { kind: "text"; after: CardId; title: string; body?: string; background?: string; ink?: string; seconds?: number }
@@ -43,6 +43,18 @@ export interface WrappedConfig {
   minimums: { monthsForTopMonth: number; places: number; streakDays: number; monthsForMontage: number };
   /** Seconds each card stays up. Montage and message lengths adapt to content. */
   seconds: { total: number; topMonth: number; places: number; streak: number; personality: number; montagePerMonth: number };
+  /** Slideshow of random photos from past trips, oldest trip first. Change pipeline.seed for a different shuffle. */
+  lookBack: {
+    title: string;
+    /** Only use photos taken before this local date (YYYY-MM-DD), or null for any date */
+    before: string | null;
+    photosPerPlace: number;
+    secondsPerPhoto: number;
+    /** File names to never show, e.g. "IMG_0123.HEIC". `npm run media` prints the ones it picked. */
+    leaveOut: string[];
+    /** `from` lists place names or spot codes to draw from. Without it, `name` is used. */
+    places: { name: string; from?: string[] }[];
+  } | null;
   personality: { type: string; description: string; traits: string[] };
   message: { heading: string; body: string; signoff: string };
   customCards: CustomCard[];

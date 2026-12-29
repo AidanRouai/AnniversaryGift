@@ -53,11 +53,16 @@ def scan(a) -> int:
     unnamed = {k: v for k, v in clusters.items() if k not in cfg["places"]["rename"]}
     result = stats.compute(kept, places.top_places(kept, cfg["places"]["rename"], cfg["places"]["exclude"]))
 
+    def where(p):  # excluded places stay out of the look-back too
+        hidden = {p.place, cfg["places"]["rename"].get(p.place)} & set(cfg["places"]["exclude"])
+        return {"spot": None if hidden else p.place, "place": None if hidden else cfg["places"]["rename"].get(p.place, p.place)}
+
     chosen = {p.id for p in sampling.sample(kept, opt["useAllUpTo"], opt["perMonth"], opt["seed"])}
     order = [p.id for p in kept if p.id in chosen]
     dump(a.work / "selections.auto.json", {"version": 1, "photos": [{"id": i, "caption": ""} for i in order]})
     dump(a.work / "stats.json", result)
-    dump(a.work / "scan.json", {"photos": [{"id": p.id, "taken": p.taken.isoformat() if p.taken else None} for p in kept]})
+    dump(a.work / "scan.json", {"photos": [{"id": p.id, "taken": p.taken.isoformat() if p.taken else None, "flagged": bool(p.flags),
+                                             **where(p)} for p in kept]})
     dump(a.work / "report.json", {"skipped": skipped, "warnings": warnings})
 
     captions = {}
@@ -124,13 +129,27 @@ def media(a) -> int:
     for i, path in custom:
         w, h = process.convert(path, fresh / f"c{i}.webp", fresh / f"c{i}-s.webp", opt["maxEdge"], opt["webpQuality"])
         extra[str(i)] = {"src": f"/media/c{i}.webp", "small": f"/media/c{i}-s.webp", "w": w, "h": h, "month": None, "caption": ""}
+    look_back = []
+    if cfg.get("lookBack") and cfg["cards"]["lookBack"]:
+        print("Look-back photos (add a file name to lookBack.leaveOut to swap it):")
+        n = 0
+        for place, group in sampling.look_back(list(known.values()), cfg["lookBack"], opt["seed"], {p["id"] for p in picks}):
+            print(f"  {place}: " + (", ".join(p["id"] for p in group) or "NO PHOTOS FOUND, so it is left out"))
+            slides = []
+            for p in group:
+                n += 1
+                w, h = process.convert(a.photos / p["id"], fresh / f"b{n:03d}.webp", fresh / f"b{n:03d}-s.webp", opt["maxEdge"], opt["webpQuality"])
+                slides.append({"src": f"/media/b{n:03d}.webp", "small": f"/media/b{n:03d}-s.webp", "w": w, "h": h,
+                               "month": (p["taken"] or "")[:7] or None, "caption": ""})
+            if slides:
+                look_back.append({"place": place, "photos": slides})
     shutil.rmtree(a.media, ignore_errors=True)  # only ever our own generated images
     fresh.rename(a.media)
 
     result = json.loads((a.work / "stats.json").read_text())
     if a.source == "photos":
         dump(Path("stats.json"), result)
-    dump(story_file, {"source": a.source, "stats": result, "photos": photos, "custom": extra})
+    dump(story_file, {"source": a.source, "stats": result, "photos": photos, "custom": extra, "lookBack": look_back})
     size = sum(f.stat().st_size for f in a.media.iterdir()) / 1e6
     print(f"Wrote {len(photos)} photos ({size:.1f} MB with thumbnails). No metadata found in any of them.")
     return 0

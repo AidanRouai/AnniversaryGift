@@ -9,12 +9,13 @@ export interface Stats {
   longestStreak: { days: number; start: string; end: string } | null;
   topPlaces: { name: string; count: number }[];
 }
-export interface StoryData { source: string; stats: Stats; photos: StoryPhoto[]; custom: Record<string, StoryPhoto> }
+export interface StoryData { source: string; stats: Stats; photos: StoryPhoto[]; custom: Record<string, StoryPhoto>; lookBack?: { place: string; photos: StoryPhoto[] }[] }
 
 /** Only what the browser needs. Album name, seeds, place renames etc. stay out of the site. */
 export type PublicConfig = Pick<WrappedConfig, "name" | "from" | "occasion" | "personality" | "message" | "music" | "seconds">;
 
 export interface MonthReel { month: string; count: number; photos: StoryPhoto[] }
+export interface Slide { place: string; year: string; photo: StoryPhoto }
 interface Base { key: string; seconds: number; images: string[] }
 export type Card = Base & (
   | { type: "intro"; photos: StoryPhoto[] }
@@ -22,6 +23,7 @@ export type Card = Base & (
   | { type: "topMonth"; month: string; count: number; photos: StoryPhoto[] }
   | { type: "places"; places: { name: string; count: number }[] }
   | { type: "streak"; days: number; start: string; end: string }
+  | { type: "lookBack"; title: string; slides: Slide[]; perSlide: number }
   | { type: "montage"; reel: MonthReel[]; perMonth: number }
   | { type: "personality" }
   | { type: "message" }
@@ -42,8 +44,11 @@ export function spread<T>(items: T[], n: number): T[] {
   return Array.from({ length: n }, (_, i) => items[Math.floor(((i + 0.5) * items.length) / n)]);
 }
 
-const ORDER: CardId[] = ["intro", "total", "topMonth", "places", "streak", "montage", "personality", "message", "summary"];
+const ORDER: CardId[] = ["intro", "total", "topMonth", "places", "lookBack", "streak", "montage", "personality", "message", "summary"];
 const small = (ps: StoryPhoto[]) => ps.map((p) => p.small);
+
+/** When the first look-back slide arrives, leaving time to read the title. */
+export const LOOK_BACK_START = 1.5;
 
 /** Decide which cards to show. Anything switched off, missing or too thin is left out. */
 export function buildCards(config: WrappedConfig, data: StoryData): Card[] {
@@ -57,7 +62,8 @@ export function buildCards(config: WrappedConfig, data: StoryData): Card[] {
   const reel = activeMonths
     .map(({ month, count }) => ({ month, count, photos: spread(photos.filter((p) => p.month === month), 3) }))
     .filter((m) => m.photos.length > 0);
-  const { personality, message } = config;
+  const slides = (data.lookBack ?? []).flatMap(({ place, photos }) => photos.map((photo): Slide => ({ place, year: photo.month?.slice(0, 4) ?? "", photo })));
+  const { personality, message, lookBack } = config;
 
   const make: Record<CardId, () => Card | null> = {
     intro: () => ({ type: "intro", key: "intro", seconds: 0, images: small(spread(photos, 3)), photos: spread(photos, 3) }),
@@ -66,6 +72,9 @@ export function buildCards(config: WrappedConfig, data: StoryData): Card[] {
     topMonth: () => top && topPhotos.length > 0
       ? { type: "topMonth", key: "topMonth", seconds: seconds.topMonth, ...top, photos: topPhotos, images: small(topPhotos) } : null,
     places: () => places.length > 0 ? { type: "places", key: "places", seconds: seconds.places, places, images: [] } : null,
+    lookBack: () => lookBack && slides.length > 0
+      ? { type: "lookBack", key: "lookBack", title: lookBack.title, slides, perSlide: lookBack.secondsPerPhoto,
+          seconds: LOOK_BACK_START + slides.length * lookBack.secondsPerPhoto + 0.8, images: slides.map((s) => s.photo.small) } : null,
     streak: () => streak ? { type: "streak", key: "streak", seconds: seconds.streak, ...streak, images: [] } : null,
     montage: () => reel.length >= min.monthsForMontage
       ? { type: "montage", key: "montage", seconds: reel.length * seconds.montagePerMonth + 1.2, perMonth: seconds.montagePerMonth, reel,

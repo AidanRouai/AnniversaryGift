@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from make_fixture import build
 from wrapped.cli import main
+from wrapped.sampling import look_back
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -67,6 +68,23 @@ def test_site_data_has_no_private_details(run):
     assert main(["verify", str(out / "media")]) == 0
 
 
+def test_look_back(run):
+    groups = load(run[0] / "gen/story.json")["lookBack"]
+    assert {g["place"] for g in groups} == {"Seattle", "The coast", "Bend", "Hood River"}
+    assert all(1 <= len(g["photos"]) <= 3 for g in groups)
+    assert [g["photos"][0]["month"] for g in groups] == sorted(g["photos"][0]["month"] for g in groups)
+
+
+def test_look_back_rules():
+    def p(i, taken, place, flagged=False):
+        return {"id": i, "taken": taken, "place": place, "spot": "spot-" + i, "flagged": flagged}
+    photos = [p("a", "2024-05-01T10:00:00", "X"), p("b", "2024-05-02T10:00:00", "X", True), p("c", "2026-02-01T10:00:00", "X"),
+              p("d", "2023-05-01T10:00:00", "Y"), p("e", "2024-05-03T10:00:00", "X"), p("f", None, "X")]
+    cfg = {"before": "2026-01-01", "photosPerPlace": 1, "leaveOut": ["e"], "places": [{"name": "X"}, {"name": "Why", "from": ["spot-d"]}, {"name": "Z"}]}
+    got = [(n, [q["id"] for q in g]) for n, g in look_back(photos, cfg, 1, set())]
+    assert got == [("Why", ["d"]), ("X", ["a"]), ("Z", [])]
+
+
 def test_selections_file_is_used(run):
     out, args = run
     picks = load(out / "work/selections.auto.json")["photos"][:4]
@@ -75,4 +93,4 @@ def test_selections_file_is_used(run):
     assert main(["media", *args]) == 0
     photos = load(out / "gen/story.json")["photos"]
     assert len(photos) == 4 and photos[0]["caption"] == "hello"
-    assert len(list((out / "media").iterdir())) == 8  # old images are cleared
+    assert len([f for f in (out / "media").iterdir() if f.name[0] == "p"]) == 8  # old images are cleared

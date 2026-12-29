@@ -7,6 +7,20 @@ from collections import defaultdict
 from .metadata import Photo
 
 
+def look_back(photos: list[dict], cfg: dict, seed: int, used: set[str]) -> list[tuple[str, list[dict]]]:
+    """Random photos per past place, oldest place first. `photos` are entries from scan.json."""
+    groups = []
+    for place in cfg["places"]:
+        sources = set(place.get("from") or [place["name"]])
+        pool = [p for p in photos if sources & {p["place"], p["spot"]} and p["id"] not in cfg["leaveOut"]
+                and (not cfg["before"] or (p["taken"] and p["taken"][:10] < cfg["before"]))]
+        random.Random(f"{seed}:{place['name']}").shuffle(pool)
+        pool.sort(key=lambda p: (p["flagged"], p["id"] in used))  # good photos not shown on other cards come first
+        picked = sorted(pool[:cfg["photosPerPlace"]], key=lambda p: (p["taken"] or "9999", p["id"]))
+        groups.append((place["name"], picked))
+    return sorted(groups, key=lambda g: (g[1][0]["taken"] if g[1] else None) or "9999")
+
+
 def sample(photos: list[Photo], use_all_up_to: int, per_month: int, seed: int) -> list[Photo]:
     if len(photos) <= use_all_up_to:
         return list(photos)
